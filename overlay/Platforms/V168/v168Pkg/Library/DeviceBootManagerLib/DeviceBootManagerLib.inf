@@ -13,6 +13,7 @@
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   MsCorePkg/MsCorePkg.dec
+  PcBdsPkg/PcBdsPkg.dec
   SiliciumPkg/SiliciumPkg.dec
 
 [LibraryClasses]
