@@ -11,6 +11,12 @@ temp/
 # ==== edk2 构建产物 ====
 /Build/
 /Conf/
+/work/
+/out/
+/shim/V168BootShim.o
+/shim/V168BootShim.bin
+/shim/V168BootShim.lst
+__pycache__/
 *.efi
 *.fd
 *.rom

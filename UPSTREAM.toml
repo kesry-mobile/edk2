@@ -1,0 +1,14 @@
+# V168 EDK2 的上游基底。改动 commit 等于换基底版本，必须重新做一遍实机验收。
+#
+# 结构：本仓库只放 V168 自己的代码（overlay/），构建时由 tools/prepare.py 把
+# 上游树按这里的 commit 取出，再把 overlay/ 叠上去。上游文件默认不允许被覆盖，
+# 确需修改时在下面的 override 里逐个登记，并写明原因。
+
+[project]
+name = "Project-Silicium/Mu-Silicium"
+url = "https://github.com/Project-Silicium/Mu-Silicium"
+commit = "96d84defd36bc14748b9d5655cdb9aa9ac7e8035" # main @ 2026-12-22
+
+[overlay]
+# overlay/ 中允许覆盖的同名上游文件（相对上游树根的路径）。留空表示只新增、不覆盖。
+override = []
