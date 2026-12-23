@@ -39,6 +39,7 @@
 #include <Library/MemoryAllocationLib.h>
 #include <Library/MemoryMapHelperLib.h>
 #include <Library/UefiBootServicesTableLib.h>
+#include <Library/UefiLib.h>
 #include <Library/UefiDriverEntryPoint.h>
 #include <IndustryStandard/Usb.h>
 #include <Library/Ncp1854Lib.h>
@@ -208,6 +209,20 @@ MusbWrite16 (
   )
 {
   MmioWrite16 (Hc->MusbBase + Offset, Value);
+}
+
+//
+// 32-bit register write (MediaTek wrapper registers such as L1INTM are 32 bit).
+//
+STATIC
+VOID
+MusbWrite32 (
+  IN MTK_MUSB_HC  *Hc,
+  IN UINTN        Offset,
+  IN UINT32       Value
+  )
+{
+  MmioWrite32 (Hc->MusbBase + Offset, Value);
 }
 
 //
@@ -987,7 +1002,7 @@ MusbIntervalCode (
   UINTN  Units;
   UINT8  Code;
 
-  if (Type != USB_ENDPOINT_XFER_INT) {
+  if (Type != USB_ENDPOINT_INTERRUPT) {
     return 0;
   }
 
@@ -1351,7 +1366,7 @@ MusbEpTransfer (
   *TransferResult = EFI_USB_NOERROR;
 
   if (IsIn) {
-    MusbProgramRx (Hc, Ep, DeviceAddress, Translator, TypeCode, MaxPacket, Interval, *DataToggle, Type == USB_ENDPOINT_XFER_INT);
+    MusbProgramRx (Hc, Ep, DeviceAddress, Translator, TypeCode, MaxPacket, Interval, *DataToggle, Type == USB_ENDPOINT_INTERRUPT);
 
     while (Done < *DataLength) {
       Status = MusbWaitRxPacket (Hc, Ep, &BudgetUs, TransferResult);
@@ -1987,7 +2002,7 @@ MusbAsyncInterruptTransfer (
   }
 
   Hc->AsyncEpInUse |= (UINT16)(1 << Async->HwEp);
-  TypeCode = (UINT8)(MusbSpeedCode (DeviceSpeed) | (USB_ENDPOINT_XFER_INT << MUSB_TYPE_PROTO_SHIFT) | (EndPointAddress & MUSB_TYPE_REMOTE_END));
+  TypeCode = (UINT8)(MusbSpeedCode (DeviceSpeed) | (USB_ENDPOINT_INTERRUPT << MUSB_TYPE_PROTO_SHIFT) | (EndPointAddress & MUSB_TYPE_REMOTE_END));
 
   if (Async->IsIn) {
     MusbProgramRx (
@@ -1997,7 +2012,7 @@ MusbAsyncInterruptTransfer (
       (Translator != NULL) ? &Async->Translator : NULL,
       TypeCode,
       MaximumPacketLength,
-      MusbIntervalCode (USB_ENDPOINT_XFER_INT, DeviceSpeed, PollingInterval),
+      MusbIntervalCode (USB_ENDPOINT_INTERRUPT, DeviceSpeed, PollingInterval),
       *DataToggle,
       TRUE
       );
@@ -2009,7 +2024,7 @@ MusbAsyncInterruptTransfer (
       (Translator != NULL) ? &Async->Translator : NULL,
       TypeCode,
       MaximumPacketLength,
-      MusbIntervalCode (USB_ENDPOINT_XFER_INT, DeviceSpeed, PollingInterval),
+      MusbIntervalCode (USB_ENDPOINT_INTERRUPT, DeviceSpeed, PollingInterval),
       *DataToggle
       );
   }
@@ -2355,7 +2370,7 @@ MusbBulkTransfer (
                EndPointAddress,
                DeviceSpeed,
                MaximumPacketLength,
-               USB_ENDPOINT_XFER_BULK,
+               USB_ENDPOINT_BULK,
                0,
                DataToggle,
                Data[0],
@@ -2446,7 +2461,7 @@ MusbSyncInterruptTransfer (
                EndPointAddress,
                DeviceSpeed,
                MaximumPacketLength,
-               USB_ENDPOINT_XFER_INT,
+               USB_ENDPOINT_INTERRUPT,
                1,
                DataToggle,
                Data,
@@ -2767,7 +2782,7 @@ MusbClearRootHubPortFeature (
       break;
 
     case EfiUsbPortOverCurrentChange:
-      Hc->PortChange &= (UINT16)~USB_PORT_STAT_C_OVER_CURRENT;
+      Hc->PortChange &= (UINT16)~USB_PORT_STAT_C_OVERCURRENT;
       break;
 
     case EfiUsbPortResetChange:
