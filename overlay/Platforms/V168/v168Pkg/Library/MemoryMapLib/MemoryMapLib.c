@@ -48,7 +48,8 @@ gMemoryDescriptor[] = {
   {"Ram Console",        0x43F00000, 0x00010000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_BACK},
   {"Persistent Log",     V168_RAMOOPS_CONSOLE_BASE, V168_RAMOOPS_CONSOLE_SIZE, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED},
   {"Pstore Reserved",    0x43F20000, 0x000D0000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_BACK},
-  {"Mini Dump",          0x43FF0000, 0x00010000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_BACK},
+  // minirdump 区：内核崩溃时 AEE 会写；UEFI 把它当作持久化的变量存储区（见 v168.dsc 的 PcdEmuVariableNvStoreReserved）
+  {"UEFI Variable Store", 0x43FF0000, 0x00010000, AddMem, SYS_MEM, SYS_MEM_CAP, RtData, WRITE_BACK},
   {"LK Device Tree",     0x4E000000, 0x00200000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_BACK},
   {"Modem Reserved",     0x78000000, 0x04D00000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_BACK},
   {"Consys Reserved",    0x7E000000, 0x00030000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_BACK},

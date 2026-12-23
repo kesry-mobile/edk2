@@ -67,6 +67,17 @@
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|1280
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
 
+  #
+  # UEFI 变量的持久化
+  # 上游把变量放在内存里（PcdEmuVariableNvModeEnable），每次开机都回到默认值。
+  # 这里把变量存储区指到一段重启后内容会保留的 DRAM：厂商设备树里的
+  # minirdump-reserved-memory@43ff0000（64 KiB）。preloader 和 LK 在正常启动时不碰它
+  # （只有内核崩溃时 AEE 的 minirdump 会写），VariableRuntimeDxe 启动时校验存储头的
+  # 大小和签名，有效就沿用、无效就重新初始化，所以第一次开机或内容损坏都不会出问题。
+  # 大小必须等于 PcdVariableStoreSize 的默认值 64 KiB。
+  #
+  gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvStoreReserved|0x43FF0000
+
 [LibraryClasses]
   #
   # Memory Libraries
