@@ -141,27 +141,11 @@ STATIC CONST UINT32 mVcamioTable[] = { 1200000, 1300000, 1500000, 1800000 };
 // [pmic.c] mt6328_VM_voltages
 STATIC CONST UINT32 mVmTable[] = { 1240000, 1390000, 1540000 };
 
-#define MT6328_REG_BUCK(Name, En, Ctrl, Vsel, VselOn, VselSleep, Mask, Min, Step, Max)           \
-  {                                                                                              \
-    .Name = Name, .Type = Mt6328RegBuck, .EnReg = En, .EnMask = MT6328_BUCK_EN_MASK,             \
-    .QiMask = MT6328_BUCK_QI_MASK, .VolReg = Vsel, .VolShift = 0, .VolMask = Mask,               \
-    .VolCtrlReg = Ctrl, .VolOnReg = VselOn, .VolSleepReg = VselSleep,                           \
-    .VolMin = Min, .VolStep = Step, .VolMax = Max                                                \
-  }
 
-#define MT6328_REG_FIXED(Name, En, Volt)                                                         \
-  {                                                                                              \
-    .Name = Name, .Type = Mt6328RegLdoFixed, .EnReg = En, .EnMask = MT6328_LDO_EN_MASK,          \
-    .QiMask = MT6328_LDO_QI_MASK, .VolMin = Volt, .VolMax = Volt                                  \
-  }
 
-#define MT6328_REG_TABLE(Name, En, Vsel, Shift, Mask, Table)                                     \
-  {                                                                                              \
-    .Name = Name, .Type = Mt6328RegLdoTable, .EnReg = En, .EnMask = MT6328_LDO_EN_MASK,          \
-    .QiMask = MT6328_LDO_QI_MASK, .VolReg = Vsel, .VolShift = Shift, .VolMask = Mask,            \
-    .VolTable = Table, .VolTableLen = ARRAY_SIZE (Table), .VolMin = Table[0],                    \
-    .VolMax = Table[ARRAY_SIZE (Table) - 1]                                                      \
-  }
+
+
+
 
 //
 // Buck register blocks [mainline] mt6328_regulators[] / [upmu]:
@@ -178,53 +162,53 @@ STATIC CONST UINT32 mVmTable[] = { 1240000, 1390000, 1540000 };
 // VolReg (the register that is read back) is CON12 for VPROC.
 //
 STATIC CONST MT6328_REGULATOR mRegulators[] = {
-  MT6328_REG_BUCK ("buck_vproc",   0x0486, 0x0482, 0x048C, 0x048C, 0x048E, 0x7F,  600000,  6250, 1393750),
-  MT6328_REG_BUCK ("buck_vcore1",  0x0612, 0x060E, 0x0616, 0x0618, 0x0000, 0x7F,  600000,  6250, 1393750),
-  MT6328_REG_BUCK ("buck_vsys22",  0x063A, 0x0636, 0x063E, 0x0640, 0x0000, 0x7F, 1200000,  6250, 1993750),
-  MT6328_REG_BUCK ("buck_vlte",    0x04D6, 0x04D2, 0x04DA, 0x04DC, 0x0000, 0x7F,  600000,  6250, 1393750),
-  MT6328_REG_BUCK ("buck_vpa",     0x0662, 0x065E, 0x0666, 0x0668, 0x0000, 0x3F,  500000, 50000, 3650000),
+  { "buck_vproc", Mt6328RegBuck, 0x0486, MT6328_BUCK_EN_MASK, MT6328_BUCK_QI_MASK, 0x048C, 0, 0x7F, 0x0482, 0x048C, 0x048E, 600000, 6250, 1393750, NULL, 0, FALSE },
+  { "buck_vcore1", Mt6328RegBuck, 0x0612, MT6328_BUCK_EN_MASK, MT6328_BUCK_QI_MASK, 0x0616, 0, 0x7F, 0x060E, 0x0618, 0x0000, 600000, 6250, 1393750, NULL, 0, FALSE },
+  { "buck_vsys22", Mt6328RegBuck, 0x063A, MT6328_BUCK_EN_MASK, MT6328_BUCK_QI_MASK, 0x063E, 0, 0x7F, 0x0636, 0x0640, 0x0000, 1200000, 6250, 1993750, NULL, 0, FALSE },
+  { "buck_vlte", Mt6328RegBuck, 0x04D6, MT6328_BUCK_EN_MASK, MT6328_BUCK_QI_MASK, 0x04DA, 0, 0x7F, 0x04D2, 0x04DC, 0x0000, 600000, 6250, 1393750, NULL, 0, FALSE },
+  { "buck_vpa", Mt6328RegBuck, 0x0662, MT6328_BUCK_EN_MASK, MT6328_BUCK_QI_MASK, 0x0666, 0, 0x3F, 0x065E, 0x0668, 0x0000, 500000, 50000, 3650000, NULL, 0, FALSE },
 
-  MT6328_REG_FIXED ("ldo_vaux18",   0x0A06, 1800000), // [upmu] MT6328_VAUX18_CON0
-  MT6328_REG_FIXED ("ldo_vtcxo_0",  0x0A00, 2800000), // [upmu] MT6328_VTCXO_0_CON0
-  MT6328_REG_FIXED ("ldo_vtcxo_1",  0x0A02, 2800000), // [upmu] MT6328_VTCXO_1_CON0
-  MT6328_REG_FIXED ("ldo_vaud28",   0x0A04, 2800000), // [upmu] MT6328_VAUD28_CON0
-  MT6328_REG_FIXED ("ldo_vcn28",    0x0A0E, 2800000), // [upmu] MT6328_VCN28_CON0
-  MT6328_REG_FIXED ("ldo_vusb33",   0x0A1A, 3300000), // [upmu] MT6328_VUSB33_CON0
-  MT6328_REG_FIXED ("ldo_vtref",    0x0A44, 1800000), // [upmu] MT6328_VTREF_CON0
-  MT6328_REG_FIXED ("ldo_vio28",    0x0A28, 2800000), // [upmu] MT6328_VIO28_CON0
-  MT6328_REG_FIXED ("ldo_vrf18_0",  0x0A08, 1825000), // [upmu] MT6328_VRF18_0_CON0
-  MT6328_REG_FIXED ("ldo_vio18",    0x0A36, 1800000), // [upmu] MT6328_VIO18_CON0 (eMMC I/O rail on V168)
-  MT6328_REG_FIXED ("ldo_vcn18",    0x0A3A, 1800000), // [upmu] MT6328_VCN18_CON0
+  { "ldo_vaux18", Mt6328RegLdoFixed, 0x0A06, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 1800000, 0, 1800000, NULL, 0, FALSE },
+  { "ldo_vtcxo_0", Mt6328RegLdoFixed, 0x0A00, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 2800000, 0, 2800000, NULL, 0, FALSE },
+  { "ldo_vtcxo_1", Mt6328RegLdoFixed, 0x0A02, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 2800000, 0, 2800000, NULL, 0, FALSE },
+  { "ldo_vaud28", Mt6328RegLdoFixed, 0x0A04, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 2800000, 0, 2800000, NULL, 0, FALSE },
+  { "ldo_vcn28", Mt6328RegLdoFixed, 0x0A0E, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 2800000, 0, 2800000, NULL, 0, FALSE },
+  { "ldo_vusb33", Mt6328RegLdoFixed, 0x0A1A, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 3300000, 0, 3300000, NULL, 0, FALSE },
+  { "ldo_vtref", Mt6328RegLdoFixed, 0x0A44, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 1800000, 0, 1800000, NULL, 0, FALSE },
+  { "ldo_vio28", Mt6328RegLdoFixed, 0x0A28, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 2800000, 0, 2800000, NULL, 0, FALSE },
+  { "ldo_vrf18_0", Mt6328RegLdoFixed, 0x0A08, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 1825000, 0, 1825000, NULL, 0, FALSE },
+  { "ldo_vio18", Mt6328RegLdoFixed, 0x0A36, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 1800000, 0, 1800000, NULL, 0, FALSE },
+  { "ldo_vcn18", Mt6328RegLdoFixed, 0x0A3A, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0, 0, 0, 0, 0, 0, 1800000, 0, 1800000, NULL, 0, FALSE },
 
   // EN VMCH_CON0 0x0A1C bit 1, VOSEL ADLDO_ANA_CON12 0x0A66 mask 0x3 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vmch",     0x0A1C, 0x0A66, 4, 0x3, mVmchTable),
+  { "ldo_vmch", Mt6328RegLdoTable, 0x0A1C, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A66, 4, 0x3, 0, 0, 0, mVmchTable[0], 0, mVmchTable[ARRAY_SIZE (mVmchTable) - 1], mVmchTable, ARRAY_SIZE (mVmchTable), FALSE },
   // EN VMC_CON0 0x0A20 bit 1, VOSEL DLDO_ANA_CON0 0x0A6A mask 0x3 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vmc",      0x0A20, 0x0A6A, 4, 0x3, mVemcVmcTable),
+  { "ldo_vmc", Mt6328RegLdoTable, 0x0A20, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A6A, 4, 0x3, 0, 0, 0, mVemcVmcTable[0], 0, mVemcVmcTable[ARRAY_SIZE (mVemcVmcTable) - 1], mVemcVmcTable, ARRAY_SIZE (mVemcVmcTable), FALSE },
   // EN VEMC_3V3_CON0 0x0A24 bit 1, VOSEL ADLDO_ANA_CON11 0x0A64 mask 0x3 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vemc_3v3", 0x0A24, 0x0A64, 4, 0x3, mVemcVmcTable),
-  MT6328_REG_TABLE ("ldo_vemc",     0x0A24, 0x0A64, 4, 0x3, mVemcVmcTable), // same rail, short name
+  { "ldo_vemc_3v3", Mt6328RegLdoTable, 0x0A24, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A64, 4, 0x3, 0, 0, 0, mVemcVmcTable[0], 0, mVemcVmcTable[ARRAY_SIZE (mVemcVmcTable) - 1], mVemcVmcTable, ARRAY_SIZE (mVemcVmcTable), FALSE },
+  { "ldo_vemc", Mt6328RegLdoTable, 0x0A24, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A64, 4, 0x3, 0, 0, 0, mVemcVmcTable[0], 0, mVemcVmcTable[ARRAY_SIZE (mVemcVmcTable) - 1], mVemcVmcTable, ARRAY_SIZE (mVemcVmcTable), FALSE },
   // EN VCAMA_CON0 0x0A0C bit 1, VOSEL ADLDO_ANA_CON5 0x0A58 mask 0x3 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vcama",    0x0A0C, 0x0A58, 4, 0x3, mVcamaTable),
+  { "ldo_vcama", Mt6328RegLdoTable, 0x0A0C, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A58, 4, 0x3, 0, 0, 0, mVcamaTable[0], 0, mVcamaTable[ARRAY_SIZE (mVcamaTable) - 1], mVcamaTable, ARRAY_SIZE (mVcamaTable), FALSE },
   // EN VCN33_CON2 0x0A14 / VCN33_CON1 0x0A12 bit 1, VOSEL ADLDO_ANA_CON6 0x0A5A mask 0x7 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vcn33_bt",  0x0A14, 0x0A5A, 4, 0x7, mVcn33Table),
-  MT6328_REG_TABLE ("ldo_vcn33_wifi", 0x0A12, 0x0A5A, 4, 0x7, mVcn33Table),
+  { "ldo_vcn33_bt", Mt6328RegLdoTable, 0x0A14, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A5A, 4, 0x7, 0, 0, 0, mVcn33Table[0], 0, mVcn33Table[ARRAY_SIZE (mVcn33Table) - 1], mVcn33Table, ARRAY_SIZE (mVcn33Table), FALSE },
+  { "ldo_vcn33_wifi", Mt6328RegLdoTable, 0x0A12, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A5A, 4, 0x7, 0, 0, 0, mVcn33Table[0], 0, mVcn33Table[ARRAY_SIZE (mVcn33Table) - 1], mVcn33Table, ARRAY_SIZE (mVcn33Table), FALSE },
   // EN VEFUSE_CON0 0x0A30 bit 1, VOSEL ADLDO_ANA_CON8 0x0A5E mask 0x7 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vefuse",   0x0A30, 0x0A5E, 4, 0x7, mVefuseTable),
+  { "ldo_vefuse", Mt6328RegLdoTable, 0x0A30, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A5E, 4, 0x7, 0, 0, 0, mVefuseTable[0], 0, mVefuseTable[ARRAY_SIZE (mVefuseTable) - 1], mVefuseTable, ARRAY_SIZE (mVefuseTable), FALSE },
   // EN VSIM1_CON0 0x0A32 / VSIM2_CON0 0x0A34 bit 1, VOSEL ADLDO_ANA_CON9 0x0A60 / CON10 0x0A62 [upmu]
-  MT6328_REG_TABLE ("ldo_vsim1",    0x0A32, 0x0A60, 4, 0x7, mVsimTable),
-  MT6328_REG_TABLE ("ldo_vsim2",    0x0A34, 0x0A62, 4, 0x7, mVsimTable),
+  { "ldo_vsim1", Mt6328RegLdoTable, 0x0A32, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A60, 4, 0x7, 0, 0, 0, mVsimTable[0], 0, mVsimTable[ARRAY_SIZE (mVsimTable) - 1], mVsimTable, ARRAY_SIZE (mVsimTable), FALSE },
+  { "ldo_vsim2", Mt6328RegLdoTable, 0x0A34, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A62, 4, 0x7, 0, 0, 0, mVsimTable[0], 0, mVsimTable[ARRAY_SIZE (mVsimTable) - 1], mVsimTable, ARRAY_SIZE (mVsimTable), FALSE },
   // EN VCAMAF_CON0 0x0A2A bit 1, VOSEL DLDO_ANA_CON1 0x0A6C mask 0x7 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vcamaf",   0x0A2A, 0x0A6C, 4, 0x7, mVcamafVibrVgp1Table),
+  { "ldo_vcamaf", Mt6328RegLdoTable, 0x0A2A, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A6C, 4, 0x7, 0, 0, 0, mVcamafVibrVgp1Table[0], 0, mVcamafVibrVgp1Table[ARRAY_SIZE (mVcamafVibrVgp1Table) - 1], mVcamafVibrVgp1Table, ARRAY_SIZE (mVcamafVibrVgp1Table), FALSE },
   // EN VGP1_CON0 0x0A2C bit 1, VOSEL DLDO_ANA_CON4 0x0A72 mask 0x7 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vgp1",     0x0A2C, 0x0A72, 4, 0x7, mVcamafVibrVgp1Table),
+  { "ldo_vgp1", Mt6328RegLdoTable, 0x0A2C, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A72, 4, 0x7, 0, 0, 0, mVcamafVibrVgp1Table[0], 0, mVcamafVibrVgp1Table[ARRAY_SIZE (mVcamafVibrVgp1Table) - 1], mVcamafVibrVgp1Table, ARRAY_SIZE (mVcamafVibrVgp1Table), FALSE },
   // EN VIBR_CON0 0x0A38 bit 1, VOSEL DLDO_ANA_CON2 0x0A6E mask 0x7 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vibr",     0x0A38, 0x0A6E, 4, 0x7, mVcamafVibrVgp1Table),
+  { "ldo_vibr", Mt6328RegLdoTable, 0x0A38, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A6E, 4, 0x7, 0, 0, 0, mVcamafVibrVgp1Table[0], 0, mVcamafVibrVgp1Table[ARRAY_SIZE (mVcamafVibrVgp1Table) - 1], mVcamafVibrVgp1Table, ARRAY_SIZE (mVcamafVibrVgp1Table), FALSE },
   // EN VCAM_CON0 0x0A3C bit 1 (VCAMD), VOSEL SLDO_ANA_CON2 0x0A7A mask 0x7 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vcamd",    0x0A3C, 0x0A7A, 4, 0x7, mVcamdTable),
+  { "ldo_vcamd", Mt6328RegLdoTable, 0x0A3C, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A7A, 4, 0x7, 0, 0, 0, mVcamdTable[0], 0, mVcamdTable[ARRAY_SIZE (mVcamdTable) - 1], mVcamdTable, ARRAY_SIZE (mVcamdTable), FALSE },
   // EN VCAMIO_CON0 0x0A3E bit 1, VOSEL SLDO_ANA_CON7 0x0A84 mask 0x3 shift 4 [upmu]
-  MT6328_REG_TABLE ("ldo_vcamio",   0x0A3E, 0x0A84, 4, 0x3, mVcamioTable),
+  { "ldo_vcamio", Mt6328RegLdoTable, 0x0A3E, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A84, 4, 0x3, 0, 0, 0, mVcamioTable[0], 0, mVcamioTable[ARRAY_SIZE (mVcamioTable) - 1], mVcamioTable, ARRAY_SIZE (mVcamioTable), FALSE },
   // EN VM_CON0 0x0A46 bit 1, VOSEL SLDO_ANA_CON0 0x0A76 mask 0x3 shift 0 [upmu]
-  MT6328_REG_TABLE ("ldo_vm",       0x0A46, 0x0A76, 0, 0x3, mVmTable),
+  { "ldo_vm", Mt6328RegLdoTable, 0x0A46, MT6328_LDO_EN_MASK, MT6328_LDO_QI_MASK, 0x0A76, 0, 0x3, 0, 0, 0, mVmTable[0], 0, mVmTable[ARRAY_SIZE (mVmTable) - 1], mVmTable, ARRAY_SIZE (mVmTable), FALSE },
 
   // VSRAM: EN LDO_VSRAM_CON0 0x0A40 bit 1 [upmu] MT6328_PMIC_RG_VSRAM_EN_*,
   // VOSEL SLDO_ANA_CON9 0x0A88 mask 0x7F [upmu] MT6328_PMIC_RG_VSRAM_VOSEL_*,
