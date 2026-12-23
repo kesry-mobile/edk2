@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""代替 mono 跑 NuGet 的最小脚本（只在 CI 的 Linux 构建机上用）。
+
+背景：edk2-pytool-extensions 的 stuart_setup / stuart_update 在 Linux 上用
+`mono NuGet.exe install ...` 取外部依赖（Mu-Silicium 的 edk2-build 作用域声明了
+`mu_nasm`）。装 mono 要十多分钟，而 AArch64 固件根本不用 nasm。本脚本放在 PATH 里
+冒充 mono：识别 pytool-extensions 会用到的两条 NuGet 命令，用 Python 直接从
+nuget.org 下载 .nupkg 并解压到 NuGet 会放的位置，其余状态文件仍由 pytool-extensions
+自己维护（见 edk2-pytool-extensions 的 edk2toolext/environment/extdeptypes/nuget_dependency.py）。
+
+调用形式（NugetDependency._attempt_nuget_install / _fetch_from_nuget_cache）：
+    mono <NuGet.exe> locals global-packages -list
+    mono <NuGet.exe> install <id> -Source <src> -ExcludeVersion [-NonInteractive]
+                     -Version <ver> -Verbosity detailed -OutputDirectory "<dir>"
+"""
+
+import os
+import sys
+import tempfile
+import urllib.request
+import zipfile
+
+
+def fail(message: str) -> None:
+    print(f"nuget-shim: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def option(args: list[str], name: str) -> str:
+    try:
+        value = args[args.index(name) + 1]
+    except (ValueError, IndexError):
+        fail(f"缺少参数 {name}")
+    return value.strip('"')
+
+
+def package_url(source: str, package: str, version: str) -> str:
+    """v3 源（…/v3/index.json）用 flatcontainer，v2 源用 api/v2/package。"""
+    source = source.rstrip("/")
+    if source.endswith("index.json"):
+        base = source[: -len("index.json")]
+        return f"{base}flatcontainer/{package.lower()}/{version}/{package.lower()}.{version}.nupkg"
+    return f"{source}/package/{package}/{version}"
+
+
+def main() -> int:
+    if len(sys.argv) < 3:
+        fail("用法：mono <NuGet.exe> <子命令> ...")
+
+    args = sys.argv[2:]
+
+    if args[0] == "locals":
+        # 报告一个不存在的全局缓存目录，让 pytool-extensions 走正常的下载路径
+        print("global-packages: /nonexistent-nuget-global-packages")
+        return 0
+
+    if args[0] != "install":
+        fail(f"不支持的子命令：{args[0]}")
+
+    package = args[1]
+    source = option(args, "-Source")
+    version = option(args, "-Version")
+    output = option(args, "-OutputDirectory")
+    target = os.path.join(output, package)  # -ExcludeVersion：目录名只含包名
+
+    url = package_url(source, package, version)
+    print(f"nuget-shim: 下载 {package} {version} <- {url}", flush=True)
+
+    with tempfile.TemporaryDirectory() as work:
+        archive = os.path.join(work, "package.nupkg")
+        urllib.request.urlretrieve(url, archive)
+        os.makedirs(target, exist_ok=True)
+        with zipfile.ZipFile(archive) as bundle:
+            bundle.extractall(target)
+
+    print(f"nuget-shim: 已解压到 {target}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
