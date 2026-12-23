@@ -241,18 +241,6 @@ MusbEpSelect (
 }
 
 STATIC
-UINT8
-MusbEpRead8 (
-  IN CONST MTKMUSB_HC_DEV  *Hc,
-  IN UINTN                 Ep,
-  IN UINTN                 Offset
-  )
-{
-  MusbEpSelect (Hc, Ep);
-  return MusbRead8 (Hc, MUSB_EP_REG_BASE + Offset);
-}
-
-STATIC
 UINT16
 MusbEpRead16 (
   IN CONST MTKMUSB_HC_DEV  *Hc,
