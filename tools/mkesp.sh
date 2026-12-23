@@ -54,8 +54,9 @@ trap 'rm -rf "$WORK"' EXIT
 TREE="$WORK/tree"
 mkdir -p "$TREE/EFI/BOOT" "$TREE/boot"
 
-# GRUB 的模块目录（grub-efi-arm64-bin 装到这里）
-GRUB_LIB="/usr/lib/grub/arm64-efi"
+# GRUB 的模块目录（grub-efi-arm64-bin 装到这里；可用 GRUB_LIB 环境变量覆盖，
+# 例如 CI 上把 Debian 的包解到别处时）
+GRUB_LIB="${GRUB_LIB:-/usr/lib/grub/arm64-efi}"
 [ -d "$GRUB_LIB" ] || { echo "::error::找不到 $GRUB_LIB（需要 grub-efi-arm64-bin）" >&2; exit 1; }
 
 # 1) standalone GRUB：把配置和它用到的模块全部嵌进去
