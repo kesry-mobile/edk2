@@ -5,6 +5,8 @@
 
     tools/prepare.py [--work DIR] [--proxy https://gh-proxy.com/https://github.com/]
 
+取上游时先直连 GitHub，失败再走 --proxy 指定的代理。
+
 产出：<work>/Mu-Silicium —— 可以直接在其根目录执行 `python3 build_uefi.py -d v168` 的完整源码树。
 规则：
   * overlay/ 里的文件按「相对上游树根的路径」复制过去，路径与上游同名时默认拒绝，
@@ -110,7 +112,15 @@ def main() -> int:
     work = Path(args.work).resolve()
 
     if not args.overlay_only:
-        tree = fetch_upstream(work, project, args.proxy)
+        attempts = [None] + ([args.proxy] if args.proxy else [])
+        for index, proxy in enumerate(attempts):
+            try:
+                tree = fetch_upstream(work, project, proxy)
+                break
+            except subprocess.CalledProcessError as error:
+                log(f"取上游失败（{'直连' if proxy is None else '代理 ' + proxy}）：{error}")
+                if index == len(attempts) - 1:
+                    raise
     else:
         tree = work / "Mu-Silicium"
 
