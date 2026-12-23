@@ -11,6 +11,13 @@
 //   r2 = LK 准备好的设备树指针（原样保留，ATF 会把它放进 x0）
 //   r4 = 1
 //
+// ATF 侧的处理（联发科公开的 ATF：plat/mediatek/common/mtk_plat_common.c 的
+// boot_to_kernel / save_kernel_info，以及手机平台的 bl31_plat_get_next_kernel64_ep_info）：
+//   r1 → 跳转目标，只要求非 0，没有对齐或范围检查；
+//   r2 → 固件的 x0，r3 → 固件的 x1；
+//   r4 非 0 → 按 64 位内核处理，硬件实现了 EL2 就进 EL2，否则进 EL1。
+// 本机 ATF（android/tee1.img，2017-09 构建）里有这段代码的函数名和日志字符串。
+// 
 // 第一个字同时是两种指令集下的合法指令：AArch32 下是「跳到 32 位入口」，
 // AArch64 下是一条无副作用的逻辑运算（只写 x18），随后执行第二个字的
 // AArch64 分支，直接跳到固件卷。这样即使哪天 LK 改成走 K64 路径，镜像也能用。
