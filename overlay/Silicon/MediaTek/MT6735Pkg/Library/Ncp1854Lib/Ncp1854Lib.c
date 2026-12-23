@@ -36,6 +36,7 @@
 #include <Library/IoLib.h>
 #include <Library/Mt6735I2cLib.h>
 #include <Library/Ncp1854Lib.h>
+#include <Library/TimerLib.h>
 
 #define NCP1854_REG_STATUS          0x00
 #define NCP1854_REG_CTRL1           0x01

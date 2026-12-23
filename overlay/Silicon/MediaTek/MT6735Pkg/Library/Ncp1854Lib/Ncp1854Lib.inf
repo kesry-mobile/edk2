@@ -27,3 +27,4 @@
   DebugLib
   IoLib
   Mt6735I2cLib
+  TimerLib
