@@ -17,7 +17,9 @@
 | ESP 镜像（GRUB + 设备树 + 内核） | **CI 产出 `esp-v168.img`** 并通过内容自检（2026-12-23），未上过真机 |
 | 变量写到 ESP（断电也保留） | 未开始，等 eMMC 驱动真机验证后做 |
 
-验收标准和缺口表见 v168-ci `docs/9-edk2-mt6735-community-research.md` 第 5 节，设计与进度见 `docs/10-edk2-port.md`。
+验收标准和缺口表见 v168-ci `docs/9-edk2-mt6735-community-research.md` 第 5 节，设计与进度见 `docs/10-edk2-port.md`，安装与回退步骤见 `docs/11-uefi-install.md`。
+
+安装包：v168-ci 的 `edk2` 工作流每次成功都会产出 `v168-uefi-release`——两个镜像、安装文档、设计文档和校验和打成一个 zip，由 v168-ci 的 `tools/mkrelease.py` 生成。
 
 ## 基底
 
