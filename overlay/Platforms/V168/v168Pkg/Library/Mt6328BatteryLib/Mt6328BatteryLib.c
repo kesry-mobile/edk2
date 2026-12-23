@@ -219,7 +219,7 @@ Mt6328BatteryCapacityPercent (
   return 100;
 }
 
-EFI_STATUS
+RETURN_STATUS
 EFIAPI
 Mt6328BatteryLibConstructor (
   VOID)

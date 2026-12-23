@@ -9,9 +9,9 @@
   INF_VERSION                    = 0x00010005
   BASE_NAME                      = Mt6328BatteryLib
   FILE_GUID                      = 7E3A9C51-2D84-4F6B-B1E0-5A9D3C7E8F42
-  MODULE_TYPE                    = DXE_DRIVER
+  MODULE_TYPE                    = BASE
   VERSION_STRING                 = 1.0
-  LIBRARY_CLASS                  = Mt6328BatteryLib|DXE_DRIVER
+  LIBRARY_CLASS                  = Mt6328BatteryLib
   CONSTRUCTOR                    = Mt6328BatteryLibConstructor
 
 [Sources]
