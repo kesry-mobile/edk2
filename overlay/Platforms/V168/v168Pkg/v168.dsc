@@ -115,6 +115,12 @@
   RealTimeClockLib|v168Pkg/Library/Mt6328RtcLib/Mt6328RtcLib.inf
 
   #
+  # Battery
+  # MT6328 的电池电压（AUXADC）、充电器检测、粗略电量；启动管理器界面显示一行。
+  #
+  Mt6328BatteryLib|v168Pkg/Library/Mt6328BatteryLib/Mt6328BatteryLib.inf
+
+  #
   # Debug Libraries
   # DEBUG 构建把日志同时写到屏幕（按 2944 字节行距）和 ramoops 控制台区，
   # 重启后可以从 Linux 的 /sys/fs/pstore/console-ramoops-0 读回。

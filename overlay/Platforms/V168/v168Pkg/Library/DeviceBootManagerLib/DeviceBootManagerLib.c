@@ -13,11 +13,37 @@
 #include <Library/BaseLib.h>
 #include <Library/DebugLib.h>
 #include <Library/DeviceBootManagerLib.h>
+#include <Library/Mt6328BatteryLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/MsBootOptionsLib.h>
 #include <Library/UefiBootManagerLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
+
+/**
+  在启动管理器界面之前显示一行电池状态。AUXADC 或 PMIC 不可用时什么都不显示，
+  不影响启动。
+**/
+STATIC
+VOID
+PrintBatteryStatus (
+  VOID)
+{
+  EFI_STATUS  Status;
+  UINT32      VoltageMv;
+
+  Status = Mt6328BatteryGetVoltageMv (&VoltageMv);
+  if (EFI_ERROR (Status)) {
+    return;
+  }
+
+  Print (
+    L"Battery: %u mV (%u%%)  Charger: %s\r\n",
+    VoltageMv,
+    Mt6328BatteryCapacityPercent (VoltageMv),
+    Mt6328BatteryChargerPresent () ? L"connected" : L"not connected"
+    );
+}
 
 EFI_HANDLE
 EFIAPI
@@ -33,6 +59,8 @@ EFIAPI
 DeviceBootManagerAfterConsole (
   VOID)
 {
+  PrintBatteryStatus ();
+
   return NULL;
 }
 

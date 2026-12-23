@@ -5,15 +5,15 @@
 #
 #   EFI/BOOT/BOOTAA64.EFI   GRUB（standalone：配置和所有模块都嵌在里面，不依赖 ESP 上的模块目录，
 #                           也不依赖 UEFI 变量——本机的 UEFI 变量第一次启动时是空的）
-#   EFI/BOOT/grub.cfg       也放一份在外面，方便在设备上改启动参数（standalone 仍用嵌入的那份，
-#                           改外面这份后要重新运行本脚本；见 README）
+#   EFI/BOOT/grub.cfg       同一份配置再放一份在外面，方便在设备上查看（启动用的是嵌入的那份，
+#                           改外面这份不生效；见 README）
 #   boot/v168.dtb           主线内核的设备树（GRUB 用 devicetree 命令加载）
 #   boot/vmlinuz            主线内核的 Image（未压缩；GRUB 的 linux 命令直接加载）
 #   EFI/BOOT/refind         预留：以后可以换 rEFInd
 #
 # 用法（只在 CI / 构建机上运行，项目规则禁止本地编译）：
 #   tools/mkesp.sh --grub-standalone tools/grub-standalone.cfg \
-#                  --dtb v168.dtb --kernel Image --out out/esp-v168.img [--size-mib 64] [--kernel-cmdline "..."]
+#                  --dtb v168.dtb --kernel Image --out out/esp-v168.img [--size-mib 64]
 #
 # 依赖：grub-mkstandalone（Ubuntu: grub-common）、arm64 GRUB 的模块目录（Debian: grub-efi-arm64-bin，
 #       装到 /usr/lib/grub/arm64-efi，或用 GRUB_LIB 指到解包出来的目录）、mtools（mcopy）、
@@ -30,7 +30,6 @@ DTB=""
 KERNEL=""
 OUT=""
 SIZE_MIB=64
-CMDLINE="root=PARTLABEL=linux rootfstype=ext4 rootwait rw"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -39,7 +38,6 @@ while [ $# -gt 0 ]; do
     --kernel)          KERNEL="$2"; shift 2;;
     --out)             OUT="$2"; shift 2;;
     --size-mib)        SIZE_MIB="$2"; shift 2;;
-    --kernel-cmdline)  CMDLINE="$2"; shift 2;;
     -h|--help)         sed -n '2,20p' "$0"; exit 0;;
     *) echo "未知参数：$1" >&2; exit 2;;
   esac
@@ -68,11 +66,12 @@ grub-mkstandalone \
   --format=arm64-efi \
   --directory="$GRUB_LIB" \
   --output="$TREE/EFI/BOOT/BOOTAA64.EFI" \
-  --modules="part_gpt part_msdos fat ext2 normal linux fdt echo configfile ls search search_label search_fs_uuid test sleep reboot halt" \
+  --modules="part_gpt part_msdos fat ext2 normal linux fdt echo configfile ls search search_label search_fs_uuid search_fs_file test sleep reboot halt" \
   "boot/grub/grub.cfg=$GRUB_CFG"
 
-# 2) 外面再放一份可读的配置（内容同上，内核命令行按参数填）
-sed "s|^linux .*|linux /boot/vmlinuz ${CMDLINE}|" "$GRUB_CFG" > "$TREE/EFI/BOOT/grub.cfg" 2>/dev/null || cp "$GRUB_CFG" "$TREE/EFI/BOOT/grub.cfg"
+# 2) 外面再放同一份配置，方便在设备上查看（启动时用的是嵌入 BOOTAA64.EFI 的那份；
+#    改外面的文件不生效，要改 edk2/tools/grub-standalone.cfg 后重新生成镜像）
+cp "$GRUB_CFG" "$TREE/EFI/BOOT/grub.cfg"
 
 # 3) 设备树与内核
 cp "$DTB" "$TREE/boot/v168.dtb"
