@@ -91,6 +91,13 @@
   MsdcImplLib|MT6735Pkg/Library/MsdcImplLib/MsdcImplLib.inf
 
   #
+  # USB Libraries
+  # MT6735 I2C1 轮询驱动 + NCP1854 OTG 升压开关（USB 主机模式的 5 V VBUS 由充电芯片提供）。
+  #
+  Mt6735I2cLib|MT6735Pkg/Library/Mt6735I2cLib/Mt6735I2cLib.inf
+  Ncp1854Lib|MT6735Pkg/Library/Ncp1854Lib/Ncp1854Lib.inf
+
+  #
   # Debug Libraries
   # DEBUG 构建把日志同时写到屏幕（按 2944 字节行距）和 ramoops 控制台区，
   # 重启后可以从 Linux 的 /sys/fs/pstore/console-ramoops-0 读回。
@@ -123,3 +130,9 @@
   # 并给所有等待加了上限（见该目录的 UPSTREAM-CHANGES.md）。
   #
   MT6735Pkg/Drivers/MsdcDxe/MsdcDxe.inf
+
+  #
+  # USB Host
+  # MT6735 的 MUSB 主机控制器驱动（EFI_USB2_HC_PROTOCOL），上游没有 MUSB 实现。
+  #
+  v168Pkg/Drivers/MtkMusbHostDxe/MtkMusbHostDxe.inf

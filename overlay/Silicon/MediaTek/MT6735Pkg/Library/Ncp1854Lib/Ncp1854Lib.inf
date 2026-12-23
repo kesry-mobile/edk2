@@ -1,0 +1,29 @@
+## @file
+# NCP1854 charger (V168, I2C1 0x36): OTG 5 V boost on/off (base library).
+#
+# BASE module.  Reaches the charger through Mt6735I2cLib (PIO, I2C1).
+#
+# MT6735Pkg is assumed to carry Include/Library/Ncp1854Lib.h and
+# Include/Library/Mt6735I2cLib.h; change the second [Packages] entry if the
+# headers are placed in another package.
+##
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = Ncp1854Lib
+  FILE_GUID                      = 653AF160-E657-48D3-BB22-5F457EDC435B
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = Ncp1854Lib
+
+[Sources]
+  Ncp1854Lib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  DebugLib
+  IoLib
+  Mt6735I2cLib

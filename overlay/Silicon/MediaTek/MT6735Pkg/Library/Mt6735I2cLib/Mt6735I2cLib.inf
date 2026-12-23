@@ -1,0 +1,30 @@
+## @file
+# MT6735 I2C controller, PIO polled driver (base library).
+#
+# MT6735Pkg is assumed to carry Include/Library/Mt6735I2cLib.h (the package
+# that holds the Include/ directory delivered with this file).  Change the
+# second [Packages] entry if the headers are placed in another package.
+#
+# BASE module: IoLib, TimerLib, DebugLib and BaseLib only.  No protocol, no
+# DMA, no interrupts.
+##
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = Mt6735I2cLib
+  FILE_GUID                      = 7954AB18-895F-4D6B-923A-3741EFE8CA4C
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = Mt6735I2cLib
+
+[Sources]
+  Mt6735I2cLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  DebugLib
+  IoLib
+  TimerLib
