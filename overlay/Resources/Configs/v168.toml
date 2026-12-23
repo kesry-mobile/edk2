@@ -1,0 +1,10 @@
+#
+# UEFI FD Configs
+#
+# V168 的布局与上游机型不同：原厂 LK 把 boot.img 的内核段加载到 0x40200000 并按
+# 32 位跳入，第一页是 shim/ 里的入口 shim，固件卷紧随其后，所以基址是 0x40201000。
+# 打包不走上游的 boot_shim / boot_image 配置，由 tools/bootimg.py 完成。
+#
+[uefi_fd]
+base = 0x40201000
+size = 0x00400000

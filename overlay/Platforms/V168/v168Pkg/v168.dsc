@@ -1,0 +1,100 @@
+##
+#  Copyright (c) 2011 - 2022, ARM Limited. All rights reserved.
+#  Copyright (c) 2014, Linaro Limited. All rights reserved.
+#  Copyright (c) 2015 - 2020, Intel Corporation. All rights reserved.
+#  Copyright (c) 2018, Bingxing Wang. All rights reserved.
+#  Copyright (c) Microsoft Corporation.
+#  Copyright (c) 2026, V168 port contributors
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+################################################################################
+#
+# Defines Section - statements that will be processed to create a Makefile.
+#
+################################################################################
+[Defines]
+  PLATFORM_NAME                  = v168
+  PLATFORM_GUID                  = 7C3A1B28-6A0E-4B8E-9E53-2D2B56B7F168
+  PLATFORM_VERSION               = 0.1
+  DSC_SPECIFICATION              = 0x00010005
+  OUTPUT_DIRECTORY               = Build/v168Pkg
+  SUPPORTED_ARCHITECTURES        = AARCH64
+  BUILD_TARGETS                  = RELEASE|DEBUG
+  SKUID_IDENTIFIER               = DEFAULT
+  FLASH_DEFINITION               = v168Pkg/v168.fdf
+
+  #
+  # 显示用本平台自己的驱动（LK 帧缓冲的行距是 2944 字节，不是 720×4），
+  # 所以不走上游的 SimpleFbDxe。
+  #
+  USE_CUSTOM_DISPLAY_DRIVER      = 1
+
+  #
+  # MT6735Pkg 的 SoC 型号：0 = MT6735，1 = MT8735。
+  # MT6737T 与 MT6735 是同一代同一套寄存器（GIC、TOPRGU、CPUXGPT、pwrap、MSDC）。
+  #
+  SOC_TYPE                       = 0
+
+!include MT6735Pkg/MT6735Pkg.dsc.inc
+
+[PcdsFixedAtBuild]
+  #
+  # DDR Memory
+  #
+  gArmTokenSpaceGuid.PcdSystemMemoryBase|0x40000000
+
+  #
+  # UEFI Stack
+  #
+  gArmPlatformTokenSpaceGuid.PcdCPUCoresStackBase|0x40000000
+  gArmPlatformTokenSpaceGuid.PcdCPUCorePrimaryStackSize|0x40000
+
+  #
+  # SMBIOS
+  #
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemManufacturer|"V168"
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemModel|"V168 (MT6737T)"
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailModel|"v168"
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailSku|"V168_MT6737T"
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemBoardModel|"V168"
+
+  #
+  # LK 留下的帧缓冲（NT35521 面板，720×1280，32 位色，行距 2944 字节）
+  #
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|720
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|1280
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
+
+[LibraryClasses]
+  #
+  # Memory Libraries
+  #
+  MemoryMapLib|v168Pkg/Library/MemoryMapLib/MemoryMapLib.inf
+
+  #
+  # Input Libraries
+  #
+  KeypadDeviceLib|v168Pkg/Library/KeypadDeviceLib/KeypadDeviceLib.inf
+
+  #
+  # Debug Libraries
+  # DEBUG 构建把日志同时写到屏幕（按 2944 字节行距）和 ramoops 控制台区，
+  # 重启后可以从 Linux 的 /sys/fs/pstore/console-ramoops-0 读回。
+  #
+!if $(TARGET) == DEBUG
+  SerialPortLib|v168Pkg/Library/V168SerialPortLib/V168SerialPortLib.inf
+!endif
+
+[Components]
+  #
+  # Input
+  #
+  SiliciumPkg/Drivers/KeypadDxe/KeypadDxe.inf
+  SiliciumPkg/Drivers/KeypadDeviceDxe/KeypadDeviceDxe.inf
+
+  #
+  # Display
+  #
+  v168Pkg/Drivers/LkFrameBufferDxe/LkFrameBufferDxe.inf
