@@ -15,9 +15,13 @@
 #   tools/mkesp.sh --grub-standalone tools/grub-standalone.cfg \
 #                  --dtb v168.dtb --kernel Image --out out/esp-v168.img [--size-mib 64] [--kernel-cmdline "..."]
 #
-# 依赖：grub-mkstandalone（Ubuntu: grub-efi-arm64-bin grub-common）、mtools（mcopy）、
-#       dosfstools（mkfs.fat）、fdisk 或 sfdisk。GRUB 的 EFI 二进制来自 grub-efi-arm64-bin，
-#       它是架构无关的（在 x86_64 主机上就能生成 arm64 的 EFI 文件）。
+# 依赖：grub-mkstandalone（Ubuntu: grub-common）、arm64 GRUB 的模块目录（Debian: grub-efi-arm64-bin，
+#       装到 /usr/lib/grub/arm64-efi，或用 GRUB_LIB 指到解包出来的目录）、mtools（mcopy）、
+#       dosfstools（mkfs.fat）。模块是架构无关的数据，grub-mkstandalone 在 x86_64 主机上就能
+#       生成 arm64 的 EFI 文件。
+#
+# 模块名说明：ext4 由 ext2.mod 提供（GRUB 把 ext2/3/4 放在一起）；devicetree 命令在 fdt.mod 里。
+#       Debian 的 arm64 GRUB 没有 devicetree.mod。
 
 set -euo pipefail
 
@@ -64,7 +68,7 @@ grub-mkstandalone \
   --format=arm64-efi \
   --directory="$GRUB_LIB" \
   --output="$TREE/EFI/BOOT/BOOTAA64.EFI" \
-  --modules="part_gpt part_msdos fat ext2 ext4 normal linux devicetree echo configfile ls search search_label search_fs_uuid test sleep reboot halt" \
+  --modules="part_gpt part_msdos fat ext2 normal linux fdt echo configfile ls search search_label search_fs_uuid test sleep reboot halt" \
   "boot/grub/grub.cfg=$GRUB_CFG"
 
 # 2) 外面再放一份可读的配置（内容同上，内核命令行按参数填）
