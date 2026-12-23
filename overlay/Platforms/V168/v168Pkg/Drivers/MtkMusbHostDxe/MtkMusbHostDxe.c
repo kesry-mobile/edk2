@@ -217,9 +217,9 @@ MusbWrite16 (
 STATIC
 VOID
 MusbWrite32 (
-  IN MTK_MUSB_HC  *Hc,
-  IN UINTN        Offset,
-  IN UINT32       Value
+  IN CONST MTKMUSB_HC_DEV  *Hc,
+  IN UINTN                 Offset,
+  IN UINT32                Value
   )
 {
   MmioWrite32 (Hc->MusbBase + Offset, Value);
