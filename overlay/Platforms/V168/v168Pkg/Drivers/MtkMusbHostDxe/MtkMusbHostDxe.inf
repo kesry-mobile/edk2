@@ -1,0 +1,46 @@
+##
+#  MtkMusbHostDxe: EFI_USB2_HC_PROTOCOL driver for the MT6735 MUSB controller (V168).
+#
+#  Polled PIO host driver: control / bulk / interrupt transfers, single root port.
+#  Depends on Ncp1854Lib to raise VBUS (I2C1 -> NCP1854 OTG boost) when entering host mode.
+#
+#  Copyright (c) 2026, V168 port contributors
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = MtkMusbHostDxe
+  FILE_GUID                      = 3B7E5A19-2C4D-4E8F-9A6B-5D1C7F2E8A03
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = MtkMusbHostDxeEntry
+
+[Sources]
+  MtkMusbHostDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  IoLib
+  MemoryAllocationLib
+  MemoryMapHelperLib
+  Ncp1854Lib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiUsb2HcProtocolGuid          ## PRODUCES
+  gEfiDevicePathProtocolGuid      ## PRODUCES
+
+[Guids]
+  gEfiEventExitBootServicesGuid   ## CONSUMES
+
+[Depex]
+  TRUE
