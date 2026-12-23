@@ -98,6 +98,12 @@
   Ncp1854Lib|MT6735Pkg/Library/Ncp1854Lib/Ncp1854Lib.inf
 
   #
+  # RTC
+  # MT6328 的实时时钟，替换上游那个每次开机都从 2019-01-01 开始的空实现。
+  #
+  RealTimeClockLib|v168Pkg/Library/Mt6328RtcLib/Mt6328RtcLib.inf
+
+  #
   # Debug Libraries
   # DEBUG 构建把日志同时写到屏幕（按 2944 字节行距）和 ramoops 控制台区，
   # 重启后可以从 Linux 的 /sys/fs/pstore/console-ramoops-0 读回。

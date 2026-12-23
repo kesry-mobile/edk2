@@ -1,0 +1,33 @@
+##
+#  MT6328 RTC (RealTimeClockLib) for V168. Replaces
+#  Silicon/Silicium/SiliciumNullPkg/Library/RealTimeClockLibNull, which reports a
+#  fake clock that starts at 2019-01-01 on every boot.
+#
+#  Copyright (c) 2026, V168 port contributors
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = Mt6328RtcLib
+  FILE_GUID                      = 2C9F7E14-6B3A-4D8E-9A75-1F4C8E2B6D39
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = RealTimeClockLib|DXE_DRIVER DXE_RUNTIME_DRIVER
+
+[Sources]
+  Mt6328RtcLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  DebugLib
+  TimerLib
+  UefiBootServicesTableLib
+
+[Protocols]
+  gMediaTekPmicWrapperProtocolGuid   ## CONSUMES
