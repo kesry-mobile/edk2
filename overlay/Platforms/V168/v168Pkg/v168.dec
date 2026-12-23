@@ -1,0 +1,25 @@
+##
+#  Copyright (c) 2026, V168 port contributors
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  DEC_SPECIFICATION              = 0x00010005
+  PACKAGE_NAME                   = v168Pkg
+  PACKAGE_GUID                   = 1E7A2C93-4D5B-4F80-86A1-9C0B3E2D5F47
+  PACKAGE_VERSION                = 0.1
+
+[Includes]
+  Include
+
+[LibraryClasses]
+
+[Guids]
+
+[Protocols]
+
+[PcdsFixedAtBuild]
+
+[PcdsDynamic]
+
+[PcdsFeatureFlag]
