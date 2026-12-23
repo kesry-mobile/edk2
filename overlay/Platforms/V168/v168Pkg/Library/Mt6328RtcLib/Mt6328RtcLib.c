@@ -82,23 +82,23 @@ BinToBcd (
 }
 
 STATIC
-EFI_STATUS
+VOID
 RtcRead (
   IN  UINT16  Address,
   OUT UINT16  *Value
   )
 {
-  return mPmicWrapper->Read (Address, Value);
+  mPmicWrapper->Read (Address, Value);
 }
 
 STATIC
-EFI_STATUS
+VOID
 RtcWrite (
   IN UINT16  Address,
   IN UINT16  Value
   )
 {
-  return mPmicWrapper->Write (Address, Value);
+  mPmicWrapper->Write (Address, Value);
 }
 
 /**
@@ -132,13 +132,7 @@ EFI_STATUS
 RtcWriteTrigger (
   VOID)
 {
-  EFI_STATUS  Status;
-
-  Status = RtcWrite (MT6328_RTC_WRTGR, 1);
-  if (EFI_ERROR (Status)) {
-    return Status;
-  }
-
+  RtcWrite (MT6328_RTC_WRTGR, 1);
   return RtcWaitReady ();
 }
 
@@ -152,20 +146,14 @@ RtcUnlock (
 {
   EFI_STATUS  Status;
 
-  Status = RtcWrite (MT6328_RTC_PROT, MT6328_PROT_UNLOCK1);
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWriteTrigger ();
+  RtcWrite (MT6328_RTC_PROT, MT6328_PROT_UNLOCK1);
+  Status = RtcWriteTrigger ();
+  if (EFI_ERROR (Status)) {
+    return Status;
   }
 
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWrite (MT6328_RTC_PROT, MT6328_PROT_UNLOCK2);
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWriteTrigger ();
-  }
-
-  return Status;
+  RtcWrite (MT6328_RTC_PROT, MT6328_PROT_UNLOCK2);
+  return RtcWriteTrigger ();
 }
 
 /**
@@ -182,34 +170,16 @@ RtcGetTick (
   OUT UINT16  *Mth,
   OUT UINT16  *Yea)
 {
-  EFI_STATUS  Status;
 
-  Status = RtcRead (MT6328_RTC_TC_SEC, Sec);
-  if (!EFI_ERROR (Status)) {
-    Status = RtcRead (MT6328_RTC_TC_MIN, Min);
-  }
+  RtcRead (MT6328_RTC_TC_SEC, Sec);
+  RtcRead (MT6328_RTC_TC_MIN, Min);
+  RtcRead (MT6328_RTC_TC_HOU, Hou);
+  RtcRead (MT6328_RTC_TC_DOW, Dow);
+  RtcRead (MT6328_RTC_TC_DOM, Dom);
+  RtcRead (MT6328_RTC_TC_MTH, Mth);
+  RtcRead (MT6328_RTC_TC_YEA, Yea);
 
-  if (!EFI_ERROR (Status)) {
-    Status = RtcRead (MT6328_RTC_TC_HOU, Hou);
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcRead (MT6328_RTC_TC_DOW, Dow);
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcRead (MT6328_RTC_TC_DOM, Dom);
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcRead (MT6328_RTC_TC_MTH, Mth);
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcRead (MT6328_RTC_TC_YEA, Yea);
-  }
-
-  return Status;
+  return EFI_SUCCESS;
 }
 
 EFI_STATUS
@@ -218,15 +188,15 @@ LibGetTime (
   OUT EFI_TIME              *Time,
   OUT EFI_TIME_CAPABILITIES *Capabilities)
 {
-  EFI_STATUS  Status;
-  UINT16      Bbpu;
-  UINT16      Sec;
-  UINT16      Min;
-  UINT16      Hou;
-  UINT16      Dom;
-  UINT16      Dow;
-  UINT16      Mth;
-  UINT16      Yea;
+  UINT16  Bbpu;
+  UINT16  Sec;
+  UINT16  Min;
+  UINT16  Hou;
+  UINT16  Dom;
+  UINT16  Dow;
+  UINT16  Mth;
+  UINT16  Yea;
+  UINT16  SecAgain;
 
   if (Time == NULL) {
     return EFI_INVALID_PARAMETER;
@@ -242,39 +212,20 @@ LibGetTime (
     Capabilities->SetsToZero = FALSE;
   }
 
-  // Reload the counters from the RTC domain into the readable latch, then read.
-  Status = RtcRead (MT6328_RTC_BBPU, &Bbpu);
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWrite (MT6328_RTC_BBPU, (UINT16)(Bbpu | MT6328_BBPU_KEY | MT6328_BBPU_RELOAD));
+  // Reload the counters from the RTC domain into the readable latch, then read
+  // (vendor hal_rtc_get_tick_time).
+  RtcRead (MT6328_RTC_BBPU, &Bbpu);
+  RtcWrite (MT6328_RTC_BBPU, (UINT16)(Bbpu | MT6328_BBPU_KEY | MT6328_BBPU_RELOAD));
+  if (EFI_ERROR (RtcWriteTrigger ())) {
+    return EFI_DEVICE_ERROR;
   }
 
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWriteTrigger ();
-  }
+  RtcGetTick (&Sec, &Min, &Hou, &Dom, &Dow, &Mth, &Yea);
 
-  if (!EFI_ERROR (Status)) {
-    Status = RtcGetTick (&Sec, &Min, &Hou, &Dom, &Dow, &Mth, &Yea);
-  }
-
-  if (EFI_ERROR (Status)) {
-    return Status;
-  }
-
-  // If the second carried while we were reading, read again (vendor hal_rtc_get_tick_time).
-  {
-    UINT16  SecAgain;
-
-    Status = RtcRead (MT6328_RTC_TC_SEC, &SecAgain);
-    if (EFI_ERROR (Status)) {
-      return Status;
-    }
-
-    if (SecAgain < Sec) {
-      Status = RtcGetTick (&Sec, &Min, &Hou, &Dom, &Dow, &Mth, &Yea);
-      if (EFI_ERROR (Status)) {
-        return Status;
-      }
-    }
+  // If the second carried while we were reading, read again.
+  RtcRead (MT6328_RTC_TC_SEC, &SecAgain);
+  if (SecAgain < Sec) {
+    RtcGetTick (&Sec, &Min, &Hou, &Dom, &Dow, &Mth, &Yea);
   }
 
   Time->Year       = (UINT16)(MT6328_RTC_MIN_YEAR + BcdToBin ((UINT8)Yea));
@@ -295,8 +246,6 @@ EFIAPI
 LibSetTime (
   IN EFI_TIME  *Time)
 {
-  EFI_STATUS  Status;
-
   if (Time == NULL) {
     return EFI_INVALID_PARAMETER;
   }
@@ -313,42 +262,25 @@ LibSetTime (
   }
 
   // Unlock, then write in the vendor order (YEA, MTH, DOM, HOU, MIN, SEC) and trigger.
-  Status = RtcUnlock ();
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWrite (MT6328_RTC_TC_YEA, BinToBcd ((UINT8)(Time->Year - MT6328_RTC_MIN_YEAR)));
+  if (EFI_ERROR (RtcUnlock ())) {
+    return EFI_DEVICE_ERROR;
   }
 
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWrite (MT6328_RTC_TC_MTH, BinToBcd (Time->Month));
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWrite (MT6328_RTC_TC_DOM, BinToBcd (Time->Day));
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWrite (MT6328_RTC_TC_HOU, BinToBcd (Time->Hour));
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWrite (MT6328_RTC_TC_MIN, BinToBcd (Time->Minute));
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWrite (MT6328_RTC_TC_SEC, BinToBcd (Time->Second));
-  }
-
-  if (!EFI_ERROR (Status)) {
-    Status = RtcWriteTrigger ();
+  RtcWrite (MT6328_RTC_TC_YEA, BinToBcd ((UINT8)(Time->Year - MT6328_RTC_MIN_YEAR)));
+  RtcWrite (MT6328_RTC_TC_MTH, BinToBcd (Time->Month));
+  RtcWrite (MT6328_RTC_TC_DOM, BinToBcd (Time->Day));
+  RtcWrite (MT6328_RTC_TC_HOU, BinToBcd (Time->Hour));
+  RtcWrite (MT6328_RTC_TC_MIN, BinToBcd (Time->Minute));
+  RtcWrite (MT6328_RTC_TC_SEC, BinToBcd (Time->Second));
+  if (EFI_ERROR (RtcWriteTrigger ())) {
+    return EFI_DEVICE_ERROR;
   }
 
   // Lock again (PROT = 0); the vendor leaves it unlocked, but there is no reason to.
-  if (!EFI_ERROR (Status)) {
-    RtcWrite (MT6328_RTC_PROT, 0);
-    RtcWriteTrigger ();
-  }
+  RtcWrite (MT6328_RTC_PROT, 0);
+  RtcWriteTrigger ();
 
-  return Status;
+  return EFI_SUCCESS;
 }
 
 /**
