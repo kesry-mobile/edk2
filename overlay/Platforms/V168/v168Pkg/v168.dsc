@@ -79,6 +79,12 @@
   KeypadDeviceLib|v168Pkg/Library/KeypadDeviceLib/KeypadDeviceLib.inf
 
   #
+  # Boot Manager Libraries
+  # 找不到可启动的系统时进入启动管理器界面，退出后重启而不是关机（保住 ramoops 里的日志）。
+  #
+  DeviceBootManagerLib|v168Pkg/Library/DeviceBootManagerLib/DeviceBootManagerLib.inf
+
+  #
   # Debug Libraries
   # DEBUG 构建把日志同时写到屏幕（按 2944 字节行距）和 ramoops 控制台区，
   # 重启后可以从 Linux 的 /sys/fs/pstore/console-ramoops-0 读回。
