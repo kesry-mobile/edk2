@@ -22,6 +22,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
   SiliciumPkg/SiliciumPkg.dec
 
 [LibraryClasses]
