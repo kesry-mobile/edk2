@@ -8,9 +8,10 @@
 | 项 | 状态 |
 | --- | --- |
 | 社区调研与选型 | 已完成，见 v168-ci `docs/9-edk2-mt6735-community-research.md` |
-| 仓库结构、V168 平台包、32 位入口 shim、CI 工作流 | 已建立，首次 CI 编译进行中 |
+| 仓库结构、V168 平台包、32 位入口 shim、CI 工作流 | 已建立；**CI 全绿**（2026-12-23，run 51283709572），产出 `boot-uefi-v168.img` 4.0 MiB |
 | 实机进入 UEFI（显示、按键） | 未验证 |
-| eMMC / TF 卡、从 ESP 引导 Linux、USB 主机、电量与时钟 | 未开始 |
+| eMMC / TF 卡、USB 主机 | 驱动已编译进固件（MSDC、MT6328、I2C1 + NCP1854、MUSB），**未上过真机** |
+| 从 ESP 引导 Linux、RTC、电量显示、变量持久化 | 未开始 |
 
 验收标准和缺口表见 v168-ci `docs/9-edk2-mt6735-community-research.md` 第 5 节，设计与进度见 `docs/10-edk2-port.md`。
 
