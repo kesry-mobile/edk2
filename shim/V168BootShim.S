@@ -21,9 +21,9 @@
 //   页大小  = tools/bootimg.py 的 SHIM_SIZE
 
     .syntax unified
-    // armv7ve = armv7-a + TrustZone(SMC) + 虚拟化；smc 需要 TrustZone，
-    // 而 clang 的 -march 不接受 +trustzone、也不认识 .arch_extension trustzone
-    .arch armv7ve
+    // smc 需要 TrustZone 扩展，由 Makefile 的 -march=armv7ve 提供（armv7-a + TrustZone + 虚拟化）；
+    // clang 的 -march 不接受 +trustzone，也不认识 .arch_extension trustzone / .arch armv7ve
+    .arch armv7-a
     .arm
 
     .section .text.shim, "ax"
