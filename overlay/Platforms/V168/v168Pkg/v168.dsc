@@ -85,6 +85,12 @@
   DeviceBootManagerLib|v168Pkg/Library/DeviceBootManagerLib/DeviceBootManagerLib.inf
 
   #
+  # Storage Libraries
+  # MT6735 的 MSDC（eMMC / TF 卡）SoC 相关部分：时钟、电源、引脚复用。覆盖 MediaTekPkg.dsc.inc 的空实现。
+  #
+  MsdcImplLib|MT6735Pkg/Library/MsdcImplLib/MsdcImplLib.inf
+
+  #
   # Debug Libraries
   # DEBUG 构建把日志同时写到屏幕（按 2944 字节行距）和 ramoops 控制台区，
   # 重启后可以从 Linux 的 /sys/fs/pstore/console-ramoops-0 读回。
@@ -104,3 +110,16 @@
   # Display
   #
   v168Pkg/Drivers/LkFrameBufferDxe/LkFrameBufferDxe.inf
+
+  #
+  # PMIC
+  # MT6328：稳压器、电源键、Home 键。替换上游只读按键的版本（两者都安装同一个协议，只能放一个）。
+  #
+  v168Pkg/Drivers/Mt6328PmicDxe/Mt6328PmicDxe.inf
+
+  #
+  # Storage
+  # MSDC 驱动是上游 MediaTekPkg/Drivers/MsdcDxe 的复制件，修了 PIO 写路径的 FIFO 计数 bug，
+  # 并给所有等待加了上限（见该目录的 UPSTREAM-CHANGES.md）。
+  #
+  MT6735Pkg/Drivers/MsdcDxe/MsdcDxe.inf

@@ -1,0 +1,38 @@
+##
+#  MT6328 PMIC driver for the V168 (MediaTek MT6737T / MT6735 family).
+#
+#  Replaces Silicon/MediaTek/MediaTekPkg/Drivers/MT6328PmicDxe/MT6328PmicDxe.inf
+#  (upstream only reads the two PMIC keys).  Both install
+#  gMediaTekPmicProtocol, so only one of them may be in the FDF.
+#
+#  Copyright (c) 2026, V168 port contributors
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = Mt6328PmicDxe
+  FILE_GUID                      = 1A82D180-08A6-469B-91-0D-8686A2B96264
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = InitMt6328Pmic
+
+[Sources]
+  Mt6328PmicDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  DebugLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gMediaTekPmicWrapperProtocolGuid   ## CONSUMES
+  gMediaTekPmicProtocolGuid          ## PRODUCES
+
+[Depex]
+  gMediaTekPmicWrapperProtocolGuid

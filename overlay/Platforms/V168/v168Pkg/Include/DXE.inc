@@ -28,7 +28,16 @@
   INF ArmPkg/Drivers/TimerDxe/TimerDxe.inf
 
   INF MediaTekPkg/Drivers/PmicWrapperDxe/PmicWrapperDxe.inf
-  INF MediaTekPkg/Drivers/MT6328PmicDxe/MT6328PmicDxe.inf
+  INF v168Pkg/Drivers/Mt6328PmicDxe/Mt6328PmicDxe.inf
+
+  # Storage：MT6735 的 MSDC 驱动（上游复制件，见 Silicon/MediaTek/MT6735Pkg/Drivers/MsdcDxe）
+  INF MT6735Pkg/Drivers/MsdcDxe/MsdcDxe.inf
+  INF MdeModulePkg/Bus/Sd/EmmcDxe/EmmcDxe.inf
+  INF MdeModulePkg/Bus/Sd/SdDxe/SdDxe.inf
+  INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
+  INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
+  INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
+  INF FatPkg/EnhancedFatDxe/Fat.inf
 
   INF v168Pkg/Drivers/LkFrameBufferDxe/LkFrameBufferDxe.inf
   INF SiliciumPkg/Drivers/KeypadDeviceDxe/KeypadDeviceDxe.inf

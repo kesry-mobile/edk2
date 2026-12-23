@@ -1,0 +1,40 @@
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = MsdcDxe
+  # V168 overlay copy of MediaTekPkg/Drivers/MsdcDxe/MsdcDxe.inf: new FILE_GUID
+  # so that an accidental inclusion of both copies fails the build instead of
+  # silently picking one. Only one of them may be in a FDF.
+  FILE_GUID                      = 5F8FC136-3157-4B70-93FB-9D4E6BCA81A9
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = InitMsdc
+
+[Sources]
+  MsdcDxe.c
+  MsdcUtils.c
+
+[Packages]
+  ArmPkg/ArmPkg.dec
+  MdePkg/MdePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+
+[LibraryClasses]
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  MemoryAllocationLib
+  MemoryMapHelperLib
+  DevicePathLib
+  TimerLib
+  DebugLib
+  IoLib
+  MsdcImplLib
+
+[Protocols]
+  gEfiSdMmcPassThruProtocolGuid
+
+[Depex]
+  # Kept as upstream. MsdcImplLib (MT6735) locates gMediaTekPmicProtocolGuid
+  # lazily, so the MT6328 PMIC driver must be dispatched before this driver
+  # for the SD slot to get its rails; the FDF order takes care of that.
+  TRUE
