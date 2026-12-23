@@ -83,15 +83,16 @@ mkdir -p "$(dirname "$OUT")"
 rm -f "$OUT"
 dd if=/dev/zero of="$OUT" bs=1M count="$SIZE_MIB" status=none
 mkfs.fat -F 32 -n ESP "$OUT" >/dev/null
-# -s：递归复制目录；目标写成 ::/NAME 才会把源目录的内容放到 ::/NAME 下
-# （不带 -s 时 mcopy 只复制目录项本身，子目录不会进去——第一版就漏掉了 EFI/BOOT）。
-mcopy -s -i "$OUT" "$TREE/EFI" ::/EFI
-mcopy -s -i "$OUT" "$TREE/boot" ::/boot
+# mcopy 的规则：源是目录时必须加 -s 才递归；目标写成 ::/NAME 时，源目录会变成 ::/NAME/<源目录名>，
+# 所以这里复制的是目录 *里面的内容*（"$TREE/EFI/"），目标才是想要的 ::/EFI。
+# 第一版没加 -s，EFI/BOOT 整个没进镜像；CI 当时还报了成功——所以下面加了自检。
+mcopy -s -i "$OUT" "$TREE/EFI/" ::/EFI
+mcopy -s -i "$OUT" "$TREE/boot/" ::/boot
 
 # 自检：UEFI 固定从 \EFI\BOOT\BOOTAA64.EFI 启动，这个文件必须在镜像里；用 mdir 核对
-mdir -i "$OUT" ::/EFI/BOOT | grep -q "BOOTAA64.EFI" || { echo "::error::镜像里没有 ::/EFI/BOOT/BOOTAA64.EFI" >&2; exit 1; }
-mdir -i "$OUT" ::/boot | grep -q "vmlinuz" || { echo "::error::镜像里没有 ::/boot/vmlinuz" >&2; exit 1; }
-mdir -i "$OUT" ::/boot | grep -q "v168.dtb" || { echo "::error::镜像里没有 ::/boot/v168.dtb" >&2; exit 1; }
+mdir -i "$OUT" ::/EFI/BOOT | grep -qi "BOOTAA64.EFI" || { echo "::error::镜像里没有 ::/EFI/BOOT/BOOTAA64.EFI" >&2; exit 1; }
+mdir -i "$OUT" ::/boot | grep -qi "vmlinuz" || { echo "::error::镜像里没有 ::/boot/vmlinuz" >&2; exit 1; }
+mdir -i "$OUT" ::/boot | grep -qi "v168.dtb" || { echo "::error::镜像里没有 ::/boot/v168.dtb" >&2; exit 1; }
 echo "ESP 镜像：$OUT（$(stat -c %s "$OUT") 字节）"
 echo "  EFI/BOOT/BOOTAA64.EFI  $(stat -c %s "$TREE/EFI/BOOT/BOOTAA64.EFI") 字节（GRUB standalone）"
 echo "  boot/v168.dtb          $(stat -c %s "$DTB") 字节"
