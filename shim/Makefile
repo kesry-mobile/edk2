@@ -18,7 +18,7 @@ FD_BASE   ?= 40201000
 all: V168BootShim.bin check
 
 V168BootShim.o: V168BootShim.S
-	$(CLANG) --target=armv7a-unknown-none-eabi -march=armv7-a+trustzone -c $< -o $@
+	$(CLANG) --target=armv7a-unknown-none-eabi -march=armv7-a -c $< -o $@
 
 V168BootShim.bin: V168BootShim.o
 	$(OBJCOPY) -O binary --only-section=.text.shim $< $@

@@ -22,6 +22,8 @@
 
     .syntax unified
     .arch armv7-a
+    // smc 需要 TrustZone 扩展；clang 的 -march 不接受 +trustzone，在源文件里声明
+    .arch_extension trustzone
     .arm
 
     .section .text.shim, "ax"
