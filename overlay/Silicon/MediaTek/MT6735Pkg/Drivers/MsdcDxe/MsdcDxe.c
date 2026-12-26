@@ -870,6 +870,32 @@ VOID MsdcInit (
 
   MsdcSetBits (Private, EMMC50_CFG0, EMMC50_CFG0_CRCSTSSEL);
 
+  // V168: disable the eMMC boot mode the preloader left enabled.
+  //
+  // On this device the preloader reads the bootloader out of the eMMC through
+  // the controller's boot mode, and that leaves EMMC_CFG0.BOOTSUPP set when
+  // the firmware takes over. The vendor LK clears it right here with the
+  // comment "disable boot function, else eMMC intialization may be failed
+  // after BROM ops" (lk/platform/mt6735/msdc.c, msdc_init). Mainline never
+  // does, because by the time it runs the boot path has long been closed.
+  // First on-device run (2026-12-26) stopped at eMMC CMD0 with this bit
+  // still set, which is exactly the failure LK describes.
+  //
+  // EMMC_CFG0 (0x70) bit 15 = BOOTSUPP: lk/platform/mt6735/include/platform/msdc.h
+  {
+    UINT32  EmmcCfg0;
+
+    MsdcRead (Private, EMMC_CFG0, &EmmcCfg0);
+  DEBUG ((
+    DEBUG_ERROR,
+    "MsdcDxe: MSDC%u EMMC_CFG0=0x%x (BOOTSUPP=%u), clearing BOOTSUPP\n",
+    Private->Index,
+    EmmcCfg0,
+    (EmmcCfg0 >> 15) & 1
+    ));
+  MsdcClrBits (Private, EMMC_CFG0, BIT15);
+  }
+
   if (gPlatformInfo.BusyCheck) {
     MsdcClrBits (Private, MSDC_PATCH_BIT1, MSDC_PB1_BUSYCHECKSEL);
   }
