@@ -665,10 +665,9 @@ MsdcSendCmd (
   MSDC_PRIVATE_DATA* Private,
   EFI_SD_MMC_PASS_THRU_COMMAND_PACKET *Packet)
 {
-  BOOLEAN IsBusy, IsDataTransfer, IsRead;
+  BOOLEAN IsDataTransfer, IsRead;
   EFI_STATUS Status;
   UINT32 RawCmd, RspType, BlkLen;
-  UINT32 Tries = MSDC_BUSY_MAX_TRIES; // V168
   EFI_SD_MMC_COMMAND_BLOCK *CommandBlk = Packet->SdMmcCmdBlk;
   EFI_SD_MMC_STATUS_BLOCK  *SdMmcStatusBlk = Packet->SdMmcStatusBlk;
 
@@ -762,71 +761,76 @@ MsdcSendCmd (
     MsdcWrite (Private, SDC_BLK_NUM, BlkLen);
   }
 
-  // V168: bounded busy wait (upstream spun forever)
-  IsBusy = TRUE;
-  do
+  //
+  // V168: issue the command the way the mainline driver does
+  // msdc_start_command + msdc_cmd_is_ready + msdc_reset_hw).
+  //
+  // Mainline, which drives this very eMMC on this board under Linux:
+  //   1. if the FIFO still holds data, reset the controller first;
+  //   2. wait until the command line is not busy (20 ms), and for R1B or
+  //      commands with data also until the data line is not busy;
+  //   3. ENABLE the command interrupts, then write SDC_ARG and SDC_CMD;
+  //   4. wait for the completion/error status bits.
+  // The upstream copy instead masked the interrupts and only looked at a
+  // single "busy" bit, and on the first device runs it stopped at CMD0
+  // without ever reporting a timeout.
+  //
   {
-    MsdcCheckBusy (Private, &IsBusy);
-    if (!IsBusy) {
-      break;
+    UINT32  FifoCs;
+    UINT32  Sts;
+    UINT32  IntEn;
+    UINT64  Deadline;
+
+    // 1. leftover data in the FIFO: reset (mainline msdc_start_command)
+    MsdcRead (Private, MSDC_FIFOCS, &FifoCs);
+    if (((FifoCs >> 16) & 0xFF) != 0 || (FifoCs & 0xFF) != 0) {
+      DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u CMD%u: TX/RX FIFO non-empty, reset\n", Private->Index, CommandBlk->CommandIndex));
+      MsdcReset (Private);
+      MsdcClearFifo (Private);
     }
 
-    MicroSecondDelay (MSDC_POLL_DELAY_US); // upstream's polling period
-  } while (--Tries != 0);
+    // 2a. command line busy (mainline polls SDC_STS_CMDBUSY for up to 20 ms)
+    Deadline = GetPerformanceCounter () + DivU64x32 (MultU64x32 (GetPerformanceCounterProperties (NULL, NULL), 20), 1000);
+    for (;;) {
+      MsdcRead (Private, SDC_STS, &Sts);
+      if ((Sts & SDC_STS_CMDBUSY) == 0) {
+        break;
+      }
+      if (GetPerformanceCounter () > Deadline) {
+        DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u CMD%u: CMD bus busy (SDC_STS=0x%x)\n", Private->Index, CommandBlk->CommandIndex, Sts));
+        return EFI_TIMEOUT;
+      }
+    }
 
-  if (IsBusy) {
-    DEBUG ((DEBUG_ERROR, "MsdcDxe: Controller still busy before CMD%u\n", CommandBlk->CommandIndex));
-    return EFI_TIMEOUT;
+    // 2b. data line busy: only for R1B or commands carrying data
+    if ((CommandBlk->ResponseType == SdMmcResponseTypeR1b) || IsDataTransfer) {
+      Deadline = GetPerformanceCounter () + DivU64x32 (MultU64x32 (GetPerformanceCounterProperties (NULL, NULL), 20), 1000);
+      for (;;) {
+        MsdcRead (Private, SDC_STS, &Sts);
+        if ((Sts & SDC_STS_BUSY) == 0) {
+          break;
+        }
+        if (GetPerformanceCounter () > Deadline) {
+          DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u CMD%u: controller busy (SDC_STS=0x%x)\n", Private->Index, CommandBlk->CommandIndex, Sts));
+          return EFI_TIMEOUT;
+        }
+      }
+    }
+
+    // 3. enable the command interrupts (mainline sets cmd_ints_mask), then issue
+    MsdcRead (Private, MSDC_INTEN, &IntEn);
+    MsdcWrite (Private, MSDC_INTEN, IntEn | MSDC_INT_CMDSTS);
   }
-
-  // V168: controller state right before the command is issued, and the timer
-  // the command timeout is measured with. If the firmware stops here without
-  // printing "Interrupt poll timed out", these two lines tell whether the
-  // write to SDC_CMD went through and whether the counter used for the
-  // timeout is running at all.
-  {
-    UINT32  Cfg;
-    UINT32  Sts;
-    UINT32  Int;
-    UINT32  En;
-    UINT64  T0;
-    UINT64  T1;
-
-    MsdcRead (Private, MSDC_CFG, &Cfg);
-    MsdcRead (Private, SDC_STS, &Sts);
-    MsdcRead (Private, MSDC_INT, &Int);
-    MsdcRead (Private, MSDC_INTEN, &En);
-    T0 = GetPerformanceCounter ();
-    MicroSecondDelay (1000);
-    T1 = GetPerformanceCounter ();
-    DEBUG ((
-      DEBUG_ERROR,
-      "MsdcDxe: MSDC%u CMD%u pre: CFG=0x%x STS=0x%x\n",
-      Private->Index,
-      CommandBlk->CommandIndex,
-      Cfg,
-      Sts
-      ));
-    DEBUG ((
-      DEBUG_ERROR,
-      "MsdcDxe:   INT=0x%x INTEN=0x%x timer:%u/ms f=%u\n",
-      Int,
-      En,
-      (UINT32)(T1 - T0),
-      (UINT32)GetPerformanceCounterProperties (NULL, NULL)
-      ));
-  }
-
-  // Disable interrupts because we use polling way
-  MsdcClrBits (Private, MSDC_INTEN, MSDC_INT_CMDSTS);
 
   MsdcWrite (Private, SDC_ARG, CommandBlk->CommandArgument);
   MsdcWrite (Private, SDC_CMD, RawCmd);
   {
     UINT32  Cmd;
+    UINT32  Sts;
 
     MsdcRead (Private, SDC_CMD, &Cmd);
-    DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u CMD%u issued (SDC_CMD=0x%x), polling\n", Private->Index, CommandBlk->CommandIndex, Cmd));
+    MsdcRead (Private, SDC_STS, &Sts);
+    DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u CMD%u issued SDC_CMD=0x%x STS=0x%x\n", Private->Index, CommandBlk->CommandIndex, Cmd, Sts));
   }
 
   Status = MsdcPollInterrupts (Private, MSDC_INT_CMDSTS, MSDC_INT_CMDRDY);
