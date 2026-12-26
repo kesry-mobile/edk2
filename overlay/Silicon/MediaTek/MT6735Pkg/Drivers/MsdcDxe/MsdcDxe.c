@@ -1347,9 +1347,14 @@ EmmcIdentification (
 
   PassThru = &Private->PassThru;
 
+  // V168: progress markers at ERROR level, so the screen shows exactly which step
+  // of card identification the firmware was in when it stopped responding.
+  DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u (eMMC) power on\n", Private->Index));
   PowerControl (Private->Index, TRUE);
   MicroSecondDelay (20000);
+  DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u (eMMC) set clock\n", Private->Index));
   MsdcSetMclk (Private, 400000);
+  DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u (eMMC) card reset (CMD0)\n", Private->Index));
 
   Status = CardReset (PassThru);
   if (EFI_ERROR (Status)) {
@@ -1403,9 +1408,13 @@ SdCardIdentification (
 
   PassThru = &Private->PassThru;
 
+  // V168: progress markers at ERROR level (see EmmcIdentification).
+  DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u (SD) power on\n", Private->Index));
   PowerControl (Private->Index, TRUE);
   MicroSecondDelay (20000);
+  DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u (SD) set clock\n", Private->Index));
   MsdcSetMclk (Private, 400000);
+  DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u (SD) card reset (CMD0)\n", Private->Index));
 
   Status = CardReset (PassThru);
   if (EFI_ERROR (Status)) {

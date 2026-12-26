@@ -380,6 +380,32 @@ GetSourceClockRate (
 
   *Hz = (UINTN)Rate;
 
+  //
+  // V168: the clock tree the divisor is computed from, right before it is used.
+  // Printed at ERROR so it is on screen next to MsdcDxe's "Hz/Mode/Div" line —
+  // the INFO dump from the constructor has scrolled away by then. On the first
+  // device test that line showed a ~7.6 GHz "source", which no PLL produces, so
+  // the raw CON0/CON1 values are what has to be checked against the real chip.
+  //
+  DEBUG ((
+    DEBUG_ERROR,
+    "MSDC%u CLK: CLK_CFG_3=0x%x sel=%u -> %u.%03u MHz | msdcpll CON0=0x%x CON1=0x%x=%u MHz, mainpll CON0=0x%x CON1=0x%x=%u MHz, univpll CON0=0x%x CON1=0x%x=%u MHz\n",
+    Index,
+    Reg,
+    Sel,
+    (UINT32)(Rate / 1000000),
+    (UINT32)((Rate % 1000000) / 1000),
+    MmioRead32 (MT6735_APMIXED_BASE + MSDCPLL_CON0),
+    MmioRead32 (MT6735_APMIXED_BASE + MSDCPLL_CON1),
+    (UINT32)(MsdcGetPllRate (Mt6735PllMsdc) / 1000000),
+    MmioRead32 (MT6735_APMIXED_BASE + MAINPLL_CON0),
+    MmioRead32 (MT6735_APMIXED_BASE + MAINPLL_CON1),
+    (UINT32)(MsdcGetPllRate (Mt6735PllMain) / 1000000),
+    MmioRead32 (MT6735_APMIXED_BASE + UNIVPLL_CON0),
+    MmioRead32 (MT6735_APMIXED_BASE + UNIVPLL_CON1),
+    (UINT32)(MsdcGetPllRate (Mt6735PllUniv) / 1000000)
+    ));
+
   DEBUG ((
     DEBUG_INFO,
     "MsdcImplLib: MSDC%u CLK_CFG_3=0x%x sel=%u source=%u.%03u MHz\n",
