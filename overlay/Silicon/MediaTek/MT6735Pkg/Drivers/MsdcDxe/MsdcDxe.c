@@ -779,11 +779,55 @@ MsdcSendCmd (
     return EFI_TIMEOUT;
   }
 
+  // V168: controller state right before the command is issued, and the timer
+  // the command timeout is measured with. If the firmware stops here without
+  // printing "Interrupt poll timed out", these two lines tell whether the
+  // write to SDC_CMD went through and whether the counter used for the
+  // timeout is running at all.
+  {
+    UINT32  Cfg;
+    UINT32  Sts;
+    UINT32  Int;
+    UINT32  En;
+    UINT64  T0;
+    UINT64  T1;
+
+    MsdcRead (Private, MSDC_CFG, &Cfg);
+    MsdcRead (Private, SDC_STS, &Sts);
+    MsdcRead (Private, MSDC_INT, &Int);
+    MsdcRead (Private, MSDC_INTEN, &En);
+    T0 = GetPerformanceCounter ();
+    MicroSecondDelay (1000);
+    T1 = GetPerformanceCounter ();
+    DEBUG ((
+      DEBUG_ERROR,
+      "MsdcDxe: MSDC%u CMD%u pre: CFG=0x%x STS=0x%x\n",
+      Private->Index,
+      CommandBlk->CommandIndex,
+      Cfg,
+      Sts
+      ));
+    DEBUG ((
+      DEBUG_ERROR,
+      "MsdcDxe:   INT=0x%x INTEN=0x%x timer:%u/ms f=%u\n",
+      Int,
+      En,
+      (UINT32)(T1 - T0),
+      (UINT32)GetPerformanceCounterProperties (NULL, NULL)
+      ));
+  }
+
   // Disable interrupts because we use polling way
   MsdcClrBits (Private, MSDC_INTEN, MSDC_INT_CMDSTS);
 
   MsdcWrite (Private, SDC_ARG, CommandBlk->CommandArgument);
   MsdcWrite (Private, SDC_CMD, RawCmd);
+  {
+    UINT32  Cmd;
+
+    MsdcRead (Private, SDC_CMD, &Cmd);
+    DEBUG ((DEBUG_ERROR, "MsdcDxe: MSDC%u CMD%u issued (SDC_CMD=0x%x), polling\n", Private->Index, CommandBlk->CommandIndex, Cmd));
+  }
 
   Status = MsdcPollInterrupts (Private, MSDC_INT_CMDSTS, MSDC_INT_CMDRDY);
   if (EFI_ERROR(Status)) {
